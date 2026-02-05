@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>作業者配置アプリ</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg: #f5f5f8;
+      --card-bg: #ffffff;
+      --border: #dde1ea;
+      --text-main: #222;
+      --text-sub: #666;
+      --accent: #4a7dff;
+      --shadow-soft: 0 4px 10px rgba(0, 0, 0, 0.06);
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --slot-height: 46px;
+      --gap-sm: 6px;
+      --gap-md: 10px;
+      --gap-lg: 14px;
+
+      /* エリア色（淡色） */
+      --area-seika:  #ffe1ec;  /* 青果：淡いピンク */
+      --area-genbako:#ffe9c7;  /* 減箱：淡いオレンジ */
+      --area-c:      #d7e8ff;  /* C1〜C4：淡いブルー */
+      --area-tsumi:  #ffd7ce;  /* 積み込み：淡いサーモン */
+      --area-cho:    #e3d8ff;  /* 帳合：淡いラベンダー */
+      --area-fridge: #e3edf7;  /* 冷蔵庫：青みグレー */
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text-main);
+    }
+
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      padding: 10px 10px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    header.app-header {
+      background: var(--card-bg);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-soft);
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .app-title { font-size: 15px; font-weight: 600; }
+    .app-date  { font-size: 13px; color: var(--text-sub); }
+
+    main {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    /* フロア図 */
+    .floor-card {
+      background: var(--card-bg);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-soft);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .floor-row {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .area {
+      background: #fdfdfd;
+      border-radius: var(--radius-md);
+      padding: 6px 6px 8px;
+      min-width: 58px;
+      display: flex;
+      flex-direction: column;
+      gap: var(--gap-sm);
+      border: 1px solid var(--border);
+    }
+
+    .area-title {
+      font-size: 11px;
+      font-weight: 600;
+      text-align: center;
+      color: var(--text-sub);
+    }
+
+    .area-slots {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .slot {
+      height: var(--slot-height);
+      border-radius: 9px;
+      border: 1px dashed rgba(0, 0, 0, 0.12);
+      background: rgba(255, 255, 255, 0.9);
+      padding: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .slot.has-staff {
+      border-style: solid;
+      border-color: rgba(0, 0, 0, 0.18);
+    }
+
+    .area-genbako { background: var(--area-genbako); }
+    .area-seika   { background: var(--area-seika); }
+    .area-c       { background: var(--area-c); }
+    .area-cho     { background: var(--area-cho); }
+    .area-tsumi   { background: var(--area-tsumi); }
+    .area-fridge  { background: var(--area-fridge); }
+
+    .floor-row-fridge {
+      display: flex;
+      justify-content: center;
+    }
+    .area-fridge { min-width: 160px; }
+
+    /* 下エリア */
+    .bottom-card {
+      background: var(--card-bg);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-soft);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .lists-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .list-card {
+      flex: 1;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: #fdfdfd;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      min-height: 190px;
+      max-height: 260px;
+    }
+
+    .list-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-sub);
+      margin-bottom: 4px;
+      text-align: center;
+    }
+
+    .list-body {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-right: 2px;
+    }
+
+    /* 人カード：基本サイズ＝未振分（大） */
+    .staff-card {
+      border-radius: 999px;
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #ffffff;
+      font-size: 13px;
+      height: 48px;      /* 未振分：大きめ */
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+      user-select: none;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .staff-card.selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(74, 125, 255, 0.35);
+      background: #eef3ff;
+    }
+
+    /* 休みの人 → 小さく */
+    .staff-card.in-holiday {
+      background: #fff4f6;
+      border-color: #ff9aae;
+      height: 30px;
+      font-size: 12px;
+      padding: 0 8px;
+    }
+
+    .memo-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .memo-label {
+      font-size: 11px;
+      color: var(--text-sub);
+    }
+
+    #memo {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      font-size: 13px;
+      resize: vertical;
+      min-height: 60px;
+    }
+
+    .buttons-row {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    button {
+      border-radius: 999px;
+      border: none;
+      padding: 7px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    #saveBtn {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 3px 6px rgba(74, 125, 255, 0.35);
+    }
+
+    #resetBtn {
+      background: #f0f1f6;
+      color: #444;
+    }
+
+    button:active {
+      transform: translateY(1px);
+      box-shadow: none;
+    }
+
+    .list-body::-webkit-scrollbar { width: 5px; }
+    .list-body::-webkit-scrollbar-thumb {
+      background: rgba(0,0,0,0.15);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <div class="app-title">作業者配置アプリ</div>
+      <div class="app-date" id="dateDisplay"></div>
+    </header>
+
+    <main>
+      <!-- フロア図 -->
+      <section class="floor-card">
+        <!-- 上段 -->
+        <div class="floor-row">
+          <div class="area area-genbako">
+            <div class="area-title">減箱</div>
+            <div class="area-slots">
+              <div class="slot" data-slot-id="genbako-1"></div>
+              <div class="slot" data-slot-id="genbako-2"></div>
+              <div class="slot" data-slot-id="genbako-3"></div>
+            </div>
+          </div>
+          <div class="area area-seika">
+            <div class="area-title">青果①</div>
+            <div class="area-slots">
+              <div class="slot" data-slot-id="seika1-1"></div>
+              <div class="slot" data-slot-id="seika1-2"></div>
+              <div class="slot" data-slot-id="seika1-3"></div>
+            </div>
+          </div>
+          <div class="area area-c">
+            <div class="area-title">C1</div>
+            <div class="area-slots">
+              <div class="slot" data-slot-id="c1-1"></div>
+              <div class="slot" data-slot-id="c1-2"></div>
+            </div>
+          </div>
+          <div class="area area-c">
+            <div class="area-title">C2</div>
+            <div class="area-slots">
+              <div class="slot" data-slot-id="c2-1"></div>
+              <div class="slot" data-slot-id="c2-2"></div>
+            </div>
+          </div>
+          <div class="area area-seika">
+            <div class="area-title">青果②</div>
+            <div class="area-slots">
+              <div class="slot" data-slot-id="seika2-1"></div>
+              <div class="slot" data-slot-id="seika2-2"></div>
+              <div class="slot" data-slot-id="seika2-3"></div>
+            </div>
+          </div>
+          <div class="area area-cho">
+            <div class="area-title">帳合</div>
+            <div class="area-slots">
+              <div class="slot" data-slot-id="cho-1"></div>
+              <div class="slot" data-slot-id="cho-2"></div>
+              <div class="slot" data-slot-id="cho-3"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 中段 -->
+        <div class="floor-row">
+          <div class="area area-tsumi">
+            <div class="area-title">積み込み</div>
+            <div class="area-slots">
+              <div class="slot" data-slot-id="tsumi-1"></div>
+              <div class="slot" data-slot-id="tsumi-2"></div>
+              <div class="slot" data-slot-id="tsumi-3"></div>
+            </div>
+          </div>
+          <div class="area area-c">
+            <div class="area-title">C4</div>
+            <div class="area-slots">
+              <div class="slot" data-slot-id="c4-1"></div>
+              <div class="slot" data-slot-id="c4-2"></div>
+            </div>
+          </div>
+          <div class="area area-c">
+            <div class="area-title">C3</div>
+            <div class="area-slots">
+              <div class="slot" data-slot-id="c3-1"></div>
+              <div class="slot" data-slot-id="c3-2"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 冷蔵庫 -->
+        <div class="floor-row-fridge">
+          <div class="area area-fridge">
+            <div class="area-title">冷蔵庫</div>
+            <div class="area-slots">
+              <div class="slot" data-slot-id="fridge-1"></div>
+              <div class="slot" data-slot-id="fridge-2"></div>
+              <div class="slot" data-slot-id="fridge-3"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 下エリア -->
+      <section class="bottom-card">
+        <div class="lists-row">
+          <div class="list-card">
+            <div class="list-title">未振分</div>
+            <div class="list-body" id="list-unassigned"></div>
+          </div>
+          <div class="list-card">
+            <div class="list-title">休み</div>
+            <div class="list-body" id="list-holiday"></div>
+          </div>
+        </div>
+
+        <div class="memo-row">
+          <div class="memo-label">メモ</div>
+          <textarea id="memo" placeholder="今日の注意点や引き継ぎなど"></textarea>
+        </div>
+
+        <div class="buttons-row">
+          <button id="resetBtn">リセット</button>
+          <button id="saveBtn">保存</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // ✅ メンバー更新：「安部」削除／「のえる」追加
+    const STAFF_NAMES = [
+      "相原", "麻生", "小林", "其田", "望月", "藤巻",
+      "村井", "井上", "桂谷", "鈴木", "兼子",
+      "石川智", "本多", "石川信", "清水", "大橋", "関本",
+      "ほたる", "まひろ", "岩崎", "比嘉", "小笠原", "西山",
+      "のえる"
+    ];
+
+    // ✅ 新規扱いの保存キー（当日だけ復元、前日見返しなし）
+    const STORAGE_KEY = "worker-placement-v7";
+
+    let selectedCard = null;
+
+    function formatToday() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = now.getMonth() + 1;
+      const d = now.getDate();
+      const weekdays = ["日","月","火","水","木","金","土"];
+      const w = weekdays[now.getDay()];
+      return {
+        label: `${y}/${String(m).padStart(2,"0")}/${String(d).padStart(2,"0")}（${w}）`,
+        key: `${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`
+      };
+    }
+
+    function setDateDisplay() {
+      document.getElementById("dateDisplay").textContent = formatToday().label;
+    }
+
+    function createStaffCard(name, id) {
+      const div = document.createElement("div");
+      div.className = "staff-card";
+      div.textContent = name;
+      div.dataset.staffId = id;
+      div.addEventListener("click", onStaffCardClick);
+      return div;
+    }
+
+    function clearSelection() {
+      if (selectedCard) {
+        selectedCard.classList.remove("selected");
+        selectedCard = null;
+      }
+    }
+
+    // ✅ slotのhas-staffを正しく保つ
+    function updateSlotHasStaff(slotEl) {
+      if (!slotEl || !slotEl.classList || !slotEl.classList.contains("slot")) return;
+      const has = !!slotEl.querySelector(".staff-card");
+      slotEl.classList.toggle("has-staff", has);
+    }
+
+    // ✅ 相棒仕様：重ね置きしたら「元の人は必ず未振分へ戻す」
+    function moveCardToSlotWithOverride(card, slot) {
+      const listUnassigned = document.getElementById("list-unassigned");
+
+      // すでに人がいたら → 必ず未振分へ
+      const existing = slot.querySelector(".staff-card");
+      if (existing) {
+        listUnassigned.appendChild(existing);
+        existing.classList.remove("in-holiday");
+      }
+
+      slot.innerHTML = "";
+      slot.appendChild(card);
+      card.classList.remove("in-holiday");
+      updateSlotHasStaff(slot);
+    }
+
+    // ✅ カードタップは基本「選択/解除」
+    // ただし：選択中のカードがある状態で、枠内のカードをタップしたら「その枠に置く」
+    function onStaffCardClick(e) {
+      const card = e.currentTarget;
+      const parent = card.parentElement;
+
+      if (selectedCard && selectedCard !== card && parent && parent.classList.contains("slot")) {
+        moveCardToElement(selectedCard, parent);
+        e.stopPropagation();
+        return;
+      }
+
+      if (selectedCard === card) {
+        clearSelection();
+      } else {
+        clearSelection();
+        selectedCard = card;
+        selectedCard.classList.add("selected");
+      }
+      e.stopPropagation();
+    }
+
+    function moveCardToElement(card, target) {
+      if (!card || !target) return;
+
+      const fromParent = card.parentElement;
+      const fromSlot = (fromParent && fromParent.classList && fromParent.classList.contains("slot")) ? fromParent : null;
+
+      if (target.classList.contains("slot")) {
+        moveCardToSlotWithOverride(card, target);
+      } else if (target.id === "list-unassigned") {
+        target.appendChild(card);
+        card.classList.remove("in-holiday");
+      } else if (target.id === "list-holiday") {
+        target.appendChild(card);
+        card.classList.add("in-holiday");
+      }
+
+      if (fromSlot) updateSlotHasStaff(fromSlot);
+      clearSelection();
+    }
+
+    function setupDropTargets() {
+      // 枠タップで置ける（枠内カードがいても、枠自体を押せる場面があるので残す）
+      document.querySelectorAll(".slot").forEach(slot => {
+        slot.addEventListener("click", (e) => {
+          if (selectedCard) {
+            moveCardToElement(selectedCard, slot);
+            e.stopPropagation();
+          }
+        });
+      });
+
+      const listUnassigned = document.getElementById("list-unassigned");
+      listUnassigned.addEventListener("click", (e) => {
+        if (e.target === listUnassigned && selectedCard) {
+          moveCardToElement(selectedCard, listUnassigned);
+        }
+      });
+
+      const listHoliday = document.getElementById("list-holiday");
+      listHoliday.addEventListener("click", (e) => {
+        if (e.target === listHoliday && selectedCard) {
+          moveCardToElement(selectedCard, listHoliday);
+        }
+      });
+    }
+
+    function collectState() {
+      const state = {
+        dateKey: formatToday().key,
+        memo: document.getElementById("memo").value,
+        staff: {}
+      };
+
+      document.querySelectorAll(".staff-card").forEach(card => {
+        const id = card.dataset.staffId;
+        const parent = card.parentElement;
+        if (!id || !parent) return;
+
+        if (parent.classList.contains("slot")) {
+          state.staff[id] = { type: "slot", target: parent.dataset.slotId };
+        } else if (parent.id === "list-holiday") {
+          state.staff[id] = { type: "holiday" };
+        } else {
+          state.staff[id] = { type: "unassigned" };
+        }
+      });
+
+      return state;
+    }
+
+    function saveState() {
+      const state = collectState();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      alert("保存しました。");
+    }
+
+    function restoreState() {
+      const json = localStorage.getItem(STORAGE_KEY);
+      if (!json) return;
+
+      try {
+        const state = JSON.parse(json);
+        if (state.dateKey !== formatToday().key) return;
+
+        const listUnassigned = document.getElementById("list-unassigned");
+        const listHoliday = document.getElementById("list-holiday");
+
+        document.querySelectorAll(".slot").forEach(slot => {
+          slot.innerHTML = "";
+          slot.classList.remove("has-staff");
+        });
+        listHoliday.innerHTML = "";
+        listUnassigned.innerHTML = "";
+
+        // 全カード作り直し
+        STAFF_NAMES.forEach((name, index) => {
+          const id = String(index + 1);
+          const card = createStaffCard(name, id);
+          listUnassigned.appendChild(card);
+        });
+
+        document.getElementById("memo").value = state.memo || "";
+
+        Object.entries(state.staff).forEach(([id, info]) => {
+          const card = document.querySelector(`.staff-card[data-staff-id="${id}"]`);
+          if (!card) return;
+
+          if (info.type === "slot") {
+            const slot = document.querySelector(`.slot[data-slot-id="${info.target}"]`);
+            if (slot) {
+              slot.innerHTML = "";
+              slot.appendChild(card);
+              card.classList.remove("in-holiday");
+              updateSlotHasStaff(slot);
+            }
+          } else if (info.type === "holiday") {
+            listHoliday.appendChild(card);
+            card.classList.add("in-holiday");
+          } else {
+            listUnassigned.appendChild(card);
+            card.classList.remove("in-holiday");
+          }
+        });
+
+        // 念のため全slot再チェック
+        document.querySelectorAll(".slot").forEach(updateSlotHasStaff);
+
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function resetState() {
+      if (!confirm("今日の配置をリセットしますか？")) return;
+      localStorage.removeItem(STORAGE_KEY);
+
+      const listUnassigned = document.getElementById("list-unassigned");
+      const listHoliday = document.getElementById("list-holiday");
+
+      document.querySelectorAll(".slot").forEach(slot => {
+        slot.innerHTML = "";
+        slot.classList.remove("has-staff");
+      });
+      listHoliday.innerHTML = "";
+      listUnassigned.innerHTML = "";
+      document.getElementById("memo").value = "";
+
+      clearSelection();
+
+      STAFF_NAMES.forEach((name, index) => {
+        const id = String(index + 1);
+        const card = createStaffCard(name, id);
+        listUnassigned.appendChild(card);
+      });
+    }
+
+    function initStaffList() {
+      const listUnassigned = document.getElementById("list-unassigned");
+      listUnassigned.innerHTML = "";
+      STAFF_NAMES.forEach((name, index) => {
+        const id = String(index + 1);
+        const card = createStaffCard(name, id);
+        listUnassigned.appendChild(card);
+      });
+    }
+
+    function initApp() {
+      setDateDisplay();
+      initStaffList();
+      setupDropTargets();
+      restoreState();
+      document.getElementById("saveBtn").addEventListener("click", saveState);
+      document.getElementById("resetBtn").addEventListener("click", resetState);
+    }
+
+    window.addEventListener("DOMContentLoaded", initApp);
+  </script>
+</body>
+</html>
